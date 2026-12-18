@@ -14,7 +14,7 @@ cd Porechop
 make
 ./porechop-runner.py -h
 cd ..
-mv adapters.py Porechop/porechop/
+cp -vf adapters.py Porechop/porechop/
 
 ```
 
