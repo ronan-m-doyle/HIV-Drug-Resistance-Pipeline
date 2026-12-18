@@ -111,10 +111,14 @@ process_sample() {
     log "▶ Step $step"
     mkdir -p ${sample_dir}/qc
     fq="${sample_dir}/${sample}_raw.fastq.gz"; out_trim="${sample_dir}/${sample}.fastq.gz"
-    if ! porechop -i "$fq" -o "$out_trim" -t "$THREADS" --no_split; then
+    if ! python ${SCRIPT_DIR}/Porechop/porechop-runner.py -i "$fq" -b "${sample_dir}" -t "$THREADS" --no_split --discard_unassigned; then
         log "❌ Step $step failed"; status="FAILED"; failed_step="$step"; echo -e "${sample}\t${status}\t${failed_step}\t-" >> "${MASTER_SUMMARY}"; return
     fi
-    NanoStat --fastq "$out_trim" -n "${sample_dir}/qc/${sample}_nanostat.txt" -t "$THREADS"
+    cp -v "${sample_dir}/BC${barcode}.fastq.gz" "$out_trim" # Copy porechop trimmed and demultiplexed fastq to trimmed dir
+    if ! NanoStat --fastq "$out_trim" -n "${sample_dir}/qc/${sample}_nanostat.txt" -t "$THREADS"; then
+        log "❌ Step $step failed"; status="FAILED"; failed_step="$step"; echo -e "${sample}\t${status}\t${failed_step}\t-" >> "${MASTER_SUMMARY}"; return
+    fi
+    rm -vf "${sample_dir}"/BC[0-9][0-9].fastq.gz # Clean up leftover fastqs
     rm -vf "$fq"
     step_end=$(date +%s); log "✅ Step $step done in $((step_end-step_start))s"
 
